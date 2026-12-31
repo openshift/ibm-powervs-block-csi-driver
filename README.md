@@ -8,7 +8,8 @@ The IBM Power Virtual Systems Container Storage Interface (CSI) Driver provides 
 # CSI Specification Compatibility Matrix
 | PowerVS CSI Driver | Kubernetes | CSI | Golang |
 | ----------------------------- | ----------- | -------- | -------- |
-| main | 1.36.4 | 1.13.0 | 1.26.0 |
+| main | 1.37.4 | 1.14.0 | 1.26.10 |
+| 0.14.0 | 1.37.4 | 1.14.0 | 1.26.10 |
 | 0.13.1 | 1.36.3 | 1.13.0 | 1.26.0 |
 | 0.12.0 | 1.35.2 | 1.12.0 | 1.25.0 |
 | 0.11.0 | 1.34.3 | 1.12.0 | 1.24.6 |
@@ -81,13 +82,15 @@ kubectl apply -f secret.yaml
 #### Deploy driver
 Please see the compatibility matrix above before you deploy the driver
 
-The providerID field in a Node object uniquely identifies the node within a cloud provider's infrastructure, typically set by the cloud provider manager (CCM). However, when deploying clusters using methods like kubeadm or kubespray on cloud platforms, it's crucial to manually set the providerID.
+The `providerID` field in a Node object uniquely identifies the node within a cloud provider's infrastructure, typically set by the cloud provider manager (CCM). When deploying clusters using methods like kubeadm, the driver resolves instance identity in the following order:
 
-Set the ProviderID on the cluster nodes as: `ibmpowervs://<region>/<zone>/<service_instance_id>/<powervs_machine_id>`, for example:
-```sh
-spec:
-  providerID: ibmpowervs://syd/syd05/862032d5-xxxx-xxxx-xxxx-c18594456427/2c6cbaec-xxxx-xxxx-xxxx-a6aa35315596
-```
+1. **ProviderID** – if the node's `spec.providerID` is set, the driver parses it directly.
+   Format: `ibmpowervs://<region>/<zone>/<service_instance_id>/<powervs_machine_id>`, for example:
+   ```sh
+   spec:
+     providerID: ibmpowervs://syd/syd05/862032d5-xxxx-xxxx-xxxx-c18594456427/2c6cbaec-xxxx-xxxx-xxxx-a6aa35315596
+   ```
+2. **PowerVS Metadata Service** – if `spec.providerID` is **not** set, the driver automatically queries the link-local PowerVS metadata service (`https://api.metadata.power-iaas.cloud.ibm.com`) to retrieve the region, zone, service instance ID, and Workspace ID. This requires the metadata service to be enabled on the VSI. See the [IBM documentation](https://www.ibm.com/docs/en/power-virtual-server?topic=deploying-configuring-managing-metadata-service-power-virtual-server) for details.
 
 To deploy the CSI driver:
 ```sh
